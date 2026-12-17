@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>毎日の元気度チェック</title>
+<meta name="claude:search" content="毎日の元気度チェック（全15問）に答えるアンケートアプリ。大きな文字とボタンで1問ずつ回答し、最後に回答の一覧を確認・修正・コピーできます。">
+<style>
+:root{color-scheme:light;--bg:#fff8ef;--card:#fff;--ink:#2b2118;--sub:#6b5d50;--line:#d9bf9f;--main:#b34a00;--on:#fff;--pick:#ffe6c7;--head:#ffa630;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1812;--card:#2a231b;--ink:#f3eadf;--sub:#c2b5a5;--line:#6b5842;--main:#ffad4d;--on:#261400;--pick:#4a3214}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1812;--card:#2a231b;--ink:#f3eadf;--sub:#c2b5a5;--line:#6b5842;--main:#ffad4d;--on:#261400;--pick:#4a3214}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.125rem/1.7 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+main{max-width:36rem;margin:auto;padding:1.25rem}
+h1{font-size:1.4rem;margin:0 0 1rem;padding:.75rem;border-radius:1rem;background:var(--head);color:#2b2118;text-align:center}
+h2{font-size:1.6rem;line-height:1.6;margin:1.25rem 0;outline:none}
+.bar{height:.6rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--main)}
+.note,small{color:var(--sub);font-size:1rem}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:.75rem;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:.7rem 1.2rem}
+button:focus-visible{outline:4px solid var(--main);outline-offset:2px}
+.opt{display:block;width:100%;min-height:4.5rem;margin:.75rem 0;font-size:1.4rem;text-align:left}
+.opt[aria-pressed="true"]{background:var(--pick);border-color:var(--main)}
+.opt[aria-pressed="true"]::after{content:"✓";float:right;color:var(--main)}
+.main{background:var(--main);border-color:var(--main);color:var(--on)}
+.nav{display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem}
+ol{list-style:none;padding:0}
+li button{display:block;width:100%;text-align:left;margin:.5rem 0;font-weight:400}
+li b{display:block;color:var(--main);font-size:1.25rem}
+textarea{width:100%;box-sizing:border-box;font:inherit;background:var(--card);color:var(--ink)}
+#sheet{display:none}
+@media print{
+@page{size:A4;margin:12mm}
+:root{padding:0}
+body{background:#fff;color:#000;font-size:10.5pt;line-height:1.4}
+#app{display:none}
+#sheet{display:block}
+#sheet h1{background:#ffe0b8;font-size:16pt;margin:0 0 3mm;padding:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet table{width:100%;border-collapse:collapse}
+#sheet th,#sheet td{border:1px solid #c56a1a;padding:1.5mm 2mm;text-align:left;vertical-align:top}
+#sheet td:last-child{width:45%}
+#sheet tr{break-inside:avoid}
+}
+.card{background:var(--card);border:3px solid var(--head);border-radius:1rem;padding:1rem;text-align:center}
+.face{font-size:4rem}
+.score{font-size:1.8rem;font-weight:700;color:var(--main)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="sheet"></div>
+<script>
+const YN=["はい","いいえ"];
+const Q=[
+["いまの体の調子はどうですか？",["よい","まあよい","ふつう","あまりよくない","よくない"],"深く考えず、今の気分に近いものを1つ選んでください。"],
+["毎日の暮らしに、満足していますか？",["満足","やや満足","やや不満","不満"],"「まあまあ満足」と思えれば「満足」を選んで大丈夫です。"],
+["朝・昼・晩の3回、ごはんを食べていますか？",YN,"パンや麺類など、軽い食事でも食べていれば「はい」です。"],
+["半年前と比べて、お肉やたくあんなど、かたい物が食べにくくなりましたか？",YN,"さきいかやフランスパンなどをイメージしてみてください。"],
+["お茶やみそ汁を飲むとき、むせることがありますか？",YN,"たまにむせる程度でも、気になれば「はい」を選んでください。"],
+["この半年で、体重が2〜3キロ以上減りましたか？",YN,"ダイエットや運動で意識して減らした場合は「いいえ」です。"],
+["前と比べて、歩くスピードが遅くなったと感じますか？",YN,"「青信号のうちに横断歩道を渡りきれるか」を目安にしてください。"],
+["この1年のあいだに、転んだことはありますか？",YN,"つまずいて手やひざをついた場合も「はい」を選んでください。"],
+["散歩や体操などの運動を、週に1回以上していますか？",YN,"庭仕事や畑仕事など、体を動かす作業も含めて「はい」です。"],
+["家族や周りの人から「同じことを何度も聞くね」と、もの忘れを言われますか？",YN,"ご家族と来られている方は、ぜひ一緒に相談して選んでください。"],
+["今日が「何月何日」か、わからなくなることがありますか？",YN,"カレンダーを見ないとわからない日が多い場合は「はい」です。"],
+["たばこを吸っていますか？",["吸っている","やめた","吸わない"],"以前吸っていて、今はやめている方は「やめた」を選んでください。"],
+["週に1回以上、家の外に出かけていますか？",YN,"買い物、病院への通院、ご近所への散歩なども含みます。"],
+["ふだん、家族や友だちとおしゃべりしたり、会ったりしていますか？",YN,"直接会うだけでなく、電話やLINEでのやり取りも含みます。"],
+["体の具合が悪いとき、近くに相談できる人はいますか？",YN,"ご家族、ご近所の方、かかりつけの先生など、どなたでも構いません。"]];
+const app=document.getElementById("app");
+let ans=[],i=-1,editing=false;
+const GOOD=["012","01","0","1","1","1","1","1","0","1","1","12","0","0","0"];
+const TYPES=[[13,"🌻","ひまわりタイプ","元気いっぱいです。今の暮らしを楽しく続けましょう。"],[9,"🍊","みかんタイプ","いい調子です。気になるところを一つ見直してみましょう。"],[5,"🌱","若葉タイプ","伸びしろがあります。できそうなことから一つ始めてみませんか。"],[0,"🤝","なかよし相談タイプ","一人でがんばらず、ご家族やかかりつけの先生にお話ししてみましょう。"]];
+function result(){
+  if(Q.some((q,n)=>ans[n]===undefined))return null;
+  const low=Q.map((q,n)=>n+1).filter(n=>!GOOD[n-1].includes(ans[n-1]));
+  const score=Q.length-low.length;
+  const [,icon,name,msg]=TYPES.find(t=>score>=t[0]);
+  return {score,icon,name,msg,low};
+}
+function el(tag,text,cls,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(parent||app).appendChild(e);return e}
+function btn(text,cls,fn,parent){const b=el("button",text,cls,parent);b.type="button";b.onclick=fn;return b}
+function go(n){i=n;render()}
+function render(){
+  app.textContent="";
+  el("h1","毎日の元気度チェック");
+  let h;
+  if(i<0){
+    h=el("h2","全部で15問です");
+    el("p","あてはまる答えのボタンを押してください。あとから直すこともできます。");
+    el("p","回答は保存も送信もされません。画面を閉じると消えます。","note");
+    btn("回答をはじめる","opt main",()=>go(0));
+    btn("白紙の用紙を印刷する","opt",()=>{ans=[];print()});
+  }else if(i<Q.length){
+    const [text,opts,hint]=Q[i];
+    el("div",`${Q.length}問中 ${i+1}問目`,"note");
+    el("i","", "",el("div","","bar")).style.width=(i+1)/Q.length*100+"%";
+    h=el("h2",text);
+    if(hint)el("p","ヒント："+hint,"note");
+    opts.forEach((o,k)=>{
+      const b=btn(o,"opt",()=>{ans[i]=k;const n=editing?Q.length:i+1;go(n)});
+      b.setAttribute("aria-pressed",ans[i]===k);
+    });
+    const nav=el("div","","nav");
+    if(editing)btn("一覧にもどる","",()=>go(Q.length),nav);
+    else{
+      if(i>0)btn("前の質問","",()=>go(i-1),nav);
+      if(ans[i]!==undefined)btn("次の質問","",()=>go(i+1),nav);
+    }
+  }else{
+    editing=true;
+    h=el("h2","回答はこれで終わりです");
+    el("p","直したい質問は、押すと選び直せます。");
+    el("p","印刷するときは、下の「印刷する」ボタンを押してください。","note");
+    const res=result(),card=el("div","","card");
+    el("div",res.icon,"face",card);el("div",`元気ポイント ${res.score} / 15点`,"score",card);
+    el("h2",`あなたは「${res.name}」`,"",card);el("p",res.msg,"",card);
+    if(res.low.length)el("p",`ふり返ってみたい質問：${res.low.join("、")}番`,"",card);
+    el("p","点数とタイプは楽しむための目安で、健康状態の診断ではありません。","note",card);
+    const ol=el("ol");
+    Q.forEach(([text,opts],n)=>{
+      const b=btn("","",()=>go(n),el("li","","",ol));
+      el("span",`${n+1}. ${text}`,"",b);el("b",opts[ans[n]],"",b);
+    });
+    const out="毎日の元気度チェック\n"+Q.map(([t,o],n)=>`${n+1}. ${t}：${o[ans[n]]}`).join("\n")+`\n元気ポイント：${res.score}/15点（${res.name}）`;
+    const nav=el("div","","nav");
+    btn("印刷する","main",()=>print(),nav);
+    const copy=btn("回答をコピー","main",async()=>{
+      try{await navigator.clipboard.writeText(out);copy.textContent="コピーしました"}
+      catch(e){const t=el("textarea");t.rows=10;t.value=out;t.select();copy.textContent="下の文章を選んでコピー"}
+    },nav);
+    const reset=btn("最初からやり直す","",()=>{
+      if(reset.dataset.sure){ans=[];editing=false;go(-1)}
+      else{reset.dataset.sure=1;reset.textContent="もう一度押すと回答を消します"}
+    },nav);
+  }
+  sheet();h.tabIndex=-1;h.focus({preventScroll:true});scrollTo(0,0);
+}
+function sheet(){
+  const rows=Q.map(([t,o],n)=>`<tr><td>${n+1}</td><td>${t}</td><td>${o.map((x,k)=>(ans[n]===k?"☑":"□")+x).join("　")}</td></tr>`).join("");
+  const res=result();
+  const d=new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+  document.getElementById("sheet").innerHTML=`<h1>毎日の元気度チェック</h1><p>記入日：${d}　　　氏名：＿＿＿＿＿＿＿＿＿＿</p>${res?`<p><b>元気ポイント ${res.score}/15点　${res.icon}${res.name}</b>（楽しむための目安で、診断ではありません）</p>`:""}<table><tr><th>No</th><th>質問文</th><th>回答</th></tr>${rows}</table>`;
+}
+addEventListener("beforeprint",sheet);
+render();
+</script>
+</body>
+</html>
